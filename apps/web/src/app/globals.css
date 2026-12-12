@@ -156,6 +156,35 @@ dialog::backdrop {
   }
 }
 
+/*
+ * Scroll reveal (see components/RevealOnScroll.tsx): elements rise and fade into place as they
+ * enter the viewport, staggered within a group. Only with scripting on and motion allowed;
+ * otherwise everything is simply visible. Hover colour changes stay quick.
+ */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+    transition-property: opacity, transform, border-color, background-color, color;
+    transition-duration: 850ms, 1000ms, 180ms, 180ms, 180ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), ease,
+      ease, ease;
+    transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, 0ms, 0ms;
+  }
+
+  [data-reveal][data-revealed] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 /* Responsive stacked table pattern for narrow containers (modern-web-guidance responsive-table) */
 .table-region {
   overflow: auto;

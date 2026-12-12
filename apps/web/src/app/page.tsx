@@ -1,6 +1,19 @@
-import Image from "next/image";
 import Link from "next/link";
+import {
+  ArrowRight,
+  DatabaseZap,
+  FileCheck2,
+  GitBranch,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+  TrendingDown,
+  Users,
+  WifiOff,
+  Zap,
+} from "lucide-react";
 import { BlackstartLogo } from "@/components/BlackstartLogo";
+import { RevealOnScroll } from "@/components/RevealOnScroll";
 import { disaggregateFeedersFallback } from "@/lib/domain-engines";
 import {
   ERC_CAP_CLUSTER_1_PCT,
@@ -12,62 +25,76 @@ import {
 } from "@/lib/ph-format";
 import { LUZON_WESM_TICKERS, PARTNER_ECS, PORTFOLIO_FEEDERS_45 } from "@/lib/ph-grid-data";
 
-const WORKFLOW_ITEMS = [
+const PILLARS = [
   {
-    title: "Macro Shield",
-    href: "/dashboard/macro-shield",
-    summary:
-      "1,000-path liquidity stress testing across LNG/coal price shocks, El Niño hydro derating, and 3 GW Luzon industrial demand draws.",
-  },
-  {
-    title: "Feeder Triage",
+    title: "Feeder Loss Triage",
     href: "/dashboard/feeders",
+    icon: TrendingDown,
+    metric: "45 feeders · 3 rural ECs",
     summary:
-      "Isolation Forest disaggregation separating technical overload from non-technical pilferage, with formula-sanitized CSV intake.",
+      "Isolation Forest separates technical overload from non-technical pilferage and ranks every feeder by the monthly peso cost of losses above its ERC cap.",
   },
   {
-    title: "Capital Tranches",
+    title: "Performance-Gated Capital Tranches",
     href: "/dashboard/tranches",
+    icon: GitBranch,
+    metric: "95% data confidence gate",
     summary:
-      "Automated disbursement gate locks enforced on audit data confidence, collection efficiency, and rolling 3-month DSL targets.",
+      "Disbursement locks hold a cooperative's next CAPEX tranche whenever billing confidence drops below 95% or the 3-month rolling loss misses its contracted milestone.",
   },
+  {
+    title: "Macro Fuel & Pax Silica Shield",
+    href: "/dashboard/macro-shield",
+    icon: ShieldAlert,
+    metric: "1,000-path Monte Carlo",
+    summary:
+      "Sets a Safe Provincial CAPEX Ceiling by stress-testing utility liquidity against LNG and coal shocks, El Niño hydro derating and New Clark City load draws.",
+  },
+] as const;
+
+const MORE_MODULES = [
   {
     title: "ERC Loss Segregation Report",
     href: "/dashboard/erc-report",
-    summary:
-      "Printable system loss segregation filings and top-10 feeder bleed tables backed by append-only SHA-256 executive sign-offs.",
+    icon: FileCheck2,
+    summary: "Printable system-loss filings backed by append-only SHA-256 sign-offs.",
   },
   {
-    title: "Field Auditor PWA",
+    title: "Field Auditor App",
     href: "/field",
-    summary:
-      "Offline IndexedDB field inspection log capturing GPS coordinates and feeder anomaly notes for deferred reconciliation.",
+    icon: WifiOff,
+    summary: "Offline inspection log with GPS, saved to the server when signal returns.",
   },
   {
     title: "Members & Access",
     href: "/dashboard/members",
-    summary:
-      "Organization-scoped teammate invitations, RBAC role assignments, password reset links, and account deactivation controls.",
+    icon: Users,
+    summary: "Invitations, role assignments, reset links and deactivation for admins.",
   },
 ] as const;
 
-const CONTROL_ITEMS = [
+const SECURITY_CONTROLS = [
   {
-    title: "Read-only telemetry",
+    title: "Read-only toward the grid",
     detail:
-      "No SCADA breaker or actuator write paths. Operational telemetry flows strictly one-way into governance analytics.",
+      "No SCADA breaker or actuator write paths anywhere. Telemetry flows one way, into governance analytics only.",
+    icon: ShieldCheck,
   },
   {
     title: "RA 10173 account pseudonymization",
     detail:
-      "Consumer account numbers are hashed server-side with SHA-256 and a tenant salt prior to storage or model scoring.",
+      "Consumer account numbers are hashed on the server with SHA-256 and a tenant salt before storage or model scoring.",
+    icon: Lock,
   },
   {
     title: "Tenant-scoped Postgres RLS",
     detail:
-      "Application tables enforce FORCE ROW LEVEL SECURITY bound to verified session organization claims.",
+      "Every business table forces row-level security on the session's organization, enforced by a database role that cannot bypass it.",
+    icon: DatabaseZap,
   },
 ] as const;
+
+const SECTION_EYEBROW = "font-mono text-xs font-semibold tracking-wide text-cyan-live";
 
 export default function ExecutiveEntryPage() {
   const baselinePortfolio = disaggregateFeedersFallback(
@@ -80,358 +107,280 @@ export default function ExecutiveEntryPage() {
 
   return (
     <div className="flex flex-1 flex-col bg-transparent text-text-primary">
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-5 py-8 sm:px-8 lg:flex-row">
-        {/* Left Section Index Rail (NREL Pattern) */}
-        <aside className="hidden w-60 shrink-0 lg:block">
-          <nav aria-label="Section index">
-            <ul className="divide-y divide-border-subtle border-y border-border-subtle bg-panel/85 text-sm">
-              <li>
-                <a
-                  href="#overview"
-                  className="block border-l-3 border-l-cyan-live bg-accent-soft px-3.5 py-2.5 font-semibold text-accent-hover"
-                >
-                  Black Start &amp; Grid Overview
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#baseline"
-                  className="block px-3.5 py-2.5 text-text-primary transition-colors hover:bg-surface hover:text-cyan-live"
-                >
-                  Luzon WESM &amp; Baseline
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#architecture"
-                  className="block px-3.5 py-2.5 text-text-primary transition-colors hover:bg-surface hover:text-cyan-live"
-                >
-                  Governance Workflows
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#ec-portfolio"
-                  className="block px-3.5 py-2.5 text-text-primary transition-colors hover:bg-surface hover:text-cyan-live"
-                >
-                  Cooperative Portfolio
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#security"
-                  className="block px-3.5 py-2.5 text-text-primary transition-colors hover:bg-surface hover:text-cyan-live"
-                >
-                  Security &amp; RA 10173
-                </a>
-              </li>
-              <li>
-                <Link
-                  href="/login"
-                  className="block px-3.5 py-2.5 text-cyan-live transition-colors hover:bg-surface"
-                >
-                  Workspace Sign In
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/signup"
-                  className="block px-3.5 py-2.5 text-cyan-live transition-colors hover:bg-surface"
-                >
-                  Create Account
-                </Link>
-              </li>
-            </ul>
-          </nav>
+      <RevealOnScroll />
 
-          <div className="mt-6 border border-border-hairline bg-surface/90 p-4 text-xs">
-            <div className="font-semibold text-text-primary">Philippine Utility Reference</div>
-            <dl className="mt-3 space-y-2 border-t border-border-hairline pt-3">
-              <div className="flex justify-between gap-2">
-                <dt className="text-text-muted">DU DSL benchmark</dt>
-                <dd className="tabular-nums-mono font-semibold text-text-primary">
-                  {MERALCO_BENCHMARK_DSL_PCT}%
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-text-muted">Reference rate</dt>
-                <dd className="tabular-nums-mono font-semibold text-text-primary">
-                  ₱{MERALCO_RETAIL_RATE_PHP_KWH.toFixed(2)}/kWh
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-text-muted">ERC Cluster 1 cap</dt>
-                <dd className="tabular-nums-mono font-semibold text-text-primary">
-                  {ERC_CAP_CLUSTER_1_PCT}%
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-text-muted">ERC Cluster 2 cap</dt>
-                <dd className="tabular-nums-mono font-semibold text-text-primary">
-                  {ERC_CAP_CLUSTER_2_PCT}%
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-text-muted">ERC Cluster 3 cap</dt>
-                <dd className="tabular-nums-mono font-semibold text-text-primary">
-                  {ERC_CAP_CLUSTER_3_PCT}%
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </aside>
+      {/* Hero: the shell's quiet mesh shows at the edges; a fade keeps it away from the copy. */}
+      <section
+        id="overview"
+        className="relative flex min-h-[78vh] items-center overflow-hidden border-b border-border-hairline"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_64%_60%_at_50%_50%,var(--bs-obsidian)_0%,color-mix(in_srgb,var(--bs-obsidian)_82%,transparent)_55%,transparent_100%)]"
+        />
 
-        {/* Right Editorial Column */}
-        <main className="min-w-0 flex-1 space-y-12">
-          {/* Section 1: Overview & Editorial Substation Figure */}
-          <section id="overview" className="space-y-5">
-            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
-              <Link href="/" className="text-cyan-live hover:underline">
-                Home
-              </Link>
-              <span aria-hidden="true">»</span>
-              <a href="#architecture" className="text-cyan-live hover:underline">
-                Grid Capital Governance
-              </a>
-              <span aria-hidden="true">»</span>
-              <span>Overview</span>
-            </nav>
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
+          <div data-reveal-group="" className="mx-auto max-w-4xl space-y-7 text-center">
+            <div className="inline-flex items-center gap-2 border border-cyan-live/40 bg-accent-soft px-4 py-1.5 font-mono text-xs font-semibold tracking-wide text-accent-hover">
+              Philippine distribution utility capital governance
+            </div>
 
-            <h1 className="font-display text-3xl font-bold tracking-tight text-text-primary sm:text-4xl">
-              Blackstart
+            <h1 className="font-display text-5xl font-bold leading-[1.04] tracking-tight text-text-primary sm:text-7xl">
+              Stabilize Rural Electric Cooperatives Without Risking Core Grid Liquidity.
             </h1>
 
-            <p className="max-w-3xl text-base/relaxed text-text-primary">
-              Blackstart provides feeder loss disaggregation, WESM liquidity stress modeling, and
-              performance-gated capital governance for Philippine distribution utilities executing
-              rural electric cooperative turnarounds without risking core grid liquidity.
+            <p className="mx-auto max-w-2xl text-base/relaxed text-ink-slate sm:text-lg/relaxed">
+              Built for private Philippine distribution utilities (benchmark{" "}
+              <span className="tabular-nums-mono font-semibold text-text-primary">
+                {MERALCO_BENCHMARK_DSL_PCT}% DSL
+              </span>
+              ,{" "}
+              <span className="tabular-nums-mono font-semibold text-text-primary">
+                ₱{MERALCO_RETAIL_RATE_PHP_KWH.toFixed(2)}/kWh
+              </span>
+              ) running performance-gated turnarounds of rural cooperatives losing 14% to 19% of
+              their energy, amid WESM volatility and the Pax Silica demand shock.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2.5 bg-cyan-live px-6 py-3.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+              >
+                <Zap className="size-4" aria-hidden="true" />
+                <span>Open the console</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
               <Link
                 href="/signup"
-                className="inline-flex items-center bg-cyan-live px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+                className="inline-flex items-center gap-2 border border-border-strong bg-panel/90 px-6 py-3.5 text-sm font-semibold text-text-primary transition-colors hover:bg-surface"
               >
                 Create account
               </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center border border-border-strong bg-panel px-5 py-2.5 text-sm font-medium text-text-primary transition-colors hover:bg-surface"
-              >
-                Sign in
-              </Link>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <figure className="pt-2">
-              <div className="overflow-hidden border border-border-hairline bg-surface">
-                <Image
-                  src="/images/substation-field.jpg"
-                  alt="Utility engineers inspecting a distribution substation control cabinet beside step-down transformer bushings in daylight"
-                  width={1344}
-                  height={756}
-                  priority
-                  className="aspect-video w-full object-cover"
-                />
-              </div>
-              <figcaption className="mt-2 text-xs text-ink-slate">
-                Distribution substation switchgear and feeder instrumentation — illustrative grid
-                restoration and turnaround operations context.
-              </figcaption>
-            </figure>
-          </section>
+      {/* Live Luzon grid and WESM snapshot */}
+      <section
+        id="baseline"
+        aria-label="Luzon grid and WESM snapshot"
+        className="border-b border-border-hairline bg-panel/90 py-12"
+      >
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <span className={SECTION_EYEBROW}>Luzon grid &amp; IEMOP WESM clearing snapshot</span>
+            <span className="tabular-nums-mono text-xs text-text-muted">Asia/Manila (UTC+8)</span>
+          </div>
 
-          {/* Section 2: Luzon WESM & Portfolio Baseline */}
-          <section id="baseline" className="space-y-4 border-t border-border-hairline pt-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-2xl font-bold tracking-tight text-text-primary">
-                Luzon WESM &amp; portfolio baseline
-              </h2>
-              <span className="font-mono text-xs text-text-muted">Timezone: Asia/Manila (UTC+8)</span>
-            </div>
-
-            <div className="grid divide-y divide-border-hairline border border-border-hairline bg-surface/90 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-              <div className="p-4">
-                <div className="text-xs text-text-muted">Weighted Portfolio DSL</div>
-                <div className="tabular-nums-mono mt-1 text-xl font-bold text-cyan-live">
-                  {baselinePortfolio.portfolio_dsl_pct}%
-                </div>
-              </div>
-              <div className="p-4">
-                <div className="text-xs text-text-muted">Above-Cap Cost / Month</div>
-                <div className="tabular-nums-mono mt-1 text-xl font-bold text-red-bleed">
-                  {formatPHPCompact(baselinePortfolio.total_monthly_bleed_php)}
-                </div>
-              </div>
-              <div className="p-4">
-                <div className="text-xs text-text-muted">DU Benchmark DSL</div>
-                <div className="tabular-nums-mono mt-1 text-xl font-bold text-emerald-stable">
-                  {MERALCO_BENCHMARK_DSL_PCT}%
-                </div>
-              </div>
-              <div className="p-4">
-                <div className="text-xs text-text-muted">Tracked Feeders</div>
-                <div className="tabular-nums-mono mt-1 text-xl font-bold text-text-primary">
-                  {PORTFOLIO_FEEDERS_45.length} across {PARTNER_ECS.length} ECs
-                </div>
-              </div>
-            </div>
-
-            <div className="table-region overflow-x-auto border border-border-hairline bg-panel/94">
-              <table className="w-full border-collapse text-left text-xs text-text-primary">
-                <thead>
-                  <tr className="border-b border-border-hairline bg-surface-elevated font-mono text-[11px] text-ink-slate">
-                    <th className="px-4 py-2.5 font-semibold">Interval</th>
-                    <th className="px-4 py-2.5 font-semibold">WESM Clearing</th>
-                    <th className="px-4 py-2.5 font-semibold">Luzon Reserve</th>
-                    <th className="px-4 py-2.5 font-semibold">Industrial Draw</th>
-                    <th className="px-4 py-2.5 font-semibold">Grid Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle">
-                  {LUZON_WESM_TICKERS.map((tick) => (
-                    <tr key={tick.intervalLabel} className="hover:bg-surface/70">
-                      <td className="tabular-nums-mono px-4 py-2.5 font-medium">
-                        {tick.region} · {tick.intervalLabel}
-                      </td>
-                      <td className="tabular-nums-mono px-4 py-2.5 font-semibold">
-                        ₱{tick.clearingPricePhpKwh.toFixed(2)}/kWh
-                      </td>
-                      <td className="tabular-nums-mono px-4 py-2.5">{tick.reserveMarginMw} MW</td>
-                      <td className="tabular-nums-mono px-4 py-2.5">{tick.paxSilicaMw} MW</td>
-                      <td
-                        className={`px-4 py-2.5 font-mono font-semibold ${
-                          tick.status === "NORMAL"
-                            ? "text-emerald-stable"
-                            : tick.status === "YELLOW ALERT"
-                              ? "text-amber-alert"
-                              : "text-red-bleed"
-                        }`}
-                      >
-                        {tick.status}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {/* Section 3: Governance Workflows */}
-          <section id="architecture" className="space-y-4 border-t border-border-hairline pt-8">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-text-primary">
-              Governance workflows
-            </h2>
-            <p className="max-w-3xl text-sm text-ink-slate">
-              Six integrated modules cover liquidity stress simulation, feeder loss separation,
-              tranche gate locks, ERC reporting, offline field auditing, and organization access.
-            </p>
-
-            <div className="grid gap-x-8 gap-y-6 border-t border-border-subtle pt-6 sm:grid-cols-2">
-              {WORKFLOW_ITEMS.map((item) => (
-                <div key={item.title} className="space-y-1.5">
-                  <Link
-                    href={item.href}
-                    className="inline-flex items-center gap-1 font-display text-lg font-semibold text-cyan-live hover:underline"
+          <div data-reveal-group="" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {LUZON_WESM_TICKERS.map((tick) => (
+              <div key={tick.intervalLabel} className="glass-card p-5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="tabular-nums-mono text-text-muted">
+                    {tick.region} · {tick.intervalLabel}
+                  </span>
+                  <span
+                    className={`font-mono font-semibold ${
+                      tick.status === "NORMAL"
+                        ? "text-emerald-stable"
+                        : tick.status === "YELLOW ALERT"
+                          ? "text-amber-alert"
+                          : "text-red-bleed"
+                    }`}
                   >
-                    <span>{item.title}</span>
-                    <span aria-hidden="true">›</span>
-                  </Link>
-                  <p className="text-sm/relaxed text-ink-slate">{item.summary}</p>
+                    {tick.status}
+                  </span>
                 </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Section 4: Target Cooperative Portfolio */}
-          <section id="ec-portfolio" className="space-y-4 border-t border-border-hairline pt-8">
-            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-baseline">
-              <div>
-                <h2 className="font-display text-2xl font-bold tracking-tight text-text-primary">
-                  Target cooperative portfolio
-                </h2>
-                <p className="mt-1 text-sm text-ink-slate">
-                  Synthetic 45-feeder baseline across three rural electric cooperatives.
-                </p>
+                <div className="mt-3 flex items-baseline justify-between gap-2">
+                  <span className="tabular-nums-mono text-2xl font-bold text-text-primary">
+                    ₱{tick.clearingPricePhpKwh.toFixed(2)}
+                    <span className="text-xs font-normal text-text-muted">/kWh</span>
+                  </span>
+                  <span className="tabular-nums-mono text-xs text-cyan-live">
+                    {tick.reserveMarginMw} MW res.
+                  </span>
+                </div>
               </div>
-              <p className="tabular-nums-mono text-xs text-text-muted">
-                Cluster 1 cap: {ERC_CAP_CLUSTER_1_PCT}% · Cluster 2 cap: {ERC_CAP_CLUSTER_2_PCT}% · Cluster 3 cap: {ERC_CAP_CLUSTER_3_PCT}%
-              </p>
+            ))}
+
+            <div className="glass-card border-red-bleed/40 p-5">
+              <div className="font-mono text-xs font-semibold text-red-bleed">
+                3-EC cost above cap
+              </div>
+              <div className="mt-3 flex items-baseline justify-between gap-2">
+                <span className="tabular-nums-mono text-2xl font-bold text-text-primary">
+                  {formatPHPCompact(baselinePortfolio.total_monthly_bleed_php)}
+                  <span className="text-xs font-normal text-text-muted">/mo</span>
+                </span>
+                <span className="tabular-nums-mono text-xs text-text-muted">
+                  {baselinePortfolio.portfolio_dsl_pct}% DSL
+                </span>
+              </div>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <div className="table-region overflow-x-auto border border-border-hairline bg-panel/94">
-              <table className="w-full border-collapse text-left text-xs text-text-primary">
-                <thead>
-                  <tr className="border-b border-border-hairline bg-surface-elevated font-mono text-[11px] text-ink-slate">
-                    <th className="px-4 py-3 font-semibold">Cooperative</th>
-                    <th className="px-4 py-3 font-semibold">Province</th>
-                    <th className="px-4 py-3 font-semibold">ERC Cluster / Cap</th>
-                    <th className="px-4 py-3 font-semibold">Baseline DSL</th>
-                    <th className="px-4 py-3 font-semibold">Above Cap</th>
-                    <th className="px-4 py-3 font-semibold">Data Confidence</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle">
-                  {PARTNER_ECS.map((ec) => {
-                    const aboveCapPp = Math.max(0, ec.baselineDslPct - ec.ercCapPct);
-                    return (
-                      <tr key={ec.ecCode} className="hover:bg-surface/70">
-                        <th scope="row" className="px-4 py-3 font-semibold">
-                          <span className="font-mono text-text-primary">{ec.ecCode}</span>
-                          <div className="mt-0.5 font-sans text-xs font-normal text-text-muted">
-                            {ec.ecName}
-                          </div>
-                        </th>
-                        <td className="px-4 py-3 text-text-muted">{ec.province}</td>
-                        <td className="tabular-nums-mono px-4 py-3">
-                          {ec.ercCluster} · {ec.ercCapPct.toFixed(2)}%
-                        </td>
-                        <td className="tabular-nums-mono px-4 py-3 font-medium">
-                          {ec.baselineDslPct.toFixed(2)}%
-                        </td>
-                        <td className="tabular-nums-mono px-4 py-3 font-semibold text-red-bleed">
-                          +{aboveCapPp.toFixed(2)} pp
-                        </td>
-                        <td
-                          className={`tabular-nums-mono px-4 py-3 font-semibold ${
-                            ec.dataConfidenceScore < 95 ? "text-amber-alert" : "text-emerald-stable"
-                          }`}
-                        >
-                          {ec.dataConfidenceScore.toFixed(1)}%
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+      {/* Three-pillar decision architecture */}
+      <section id="architecture" className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8">
+        <div data-reveal="" className="mx-auto max-w-2xl text-center">
+          <span className={SECTION_EYEBROW}>Integrated capital governance</span>
+          <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-text-primary">
+            Three Synchronized Modules for Turnaround Discipline
+          </h2>
+          <p className="mt-3 text-base/relaxed text-ink-slate">
+            Each module enforces ERC loss caps, anomaly separation and automated tranche gates
+            before provincial CAPEX leaves the balance sheet.
+          </p>
+        </div>
 
-          {/* Section 5: Security & Regulatory Controls */}
-          <section id="security" className="space-y-4 border-t border-border-hairline pt-8">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-text-primary">
-              Security &amp; RA 10173 controls
-            </h2>
-
-            <div className="grid divide-y divide-border-hairline border border-border-hairline bg-surface/90 md:grid-cols-3 md:divide-x md:divide-y-0">
-              {CONTROL_ITEMS.map((ctrl) => (
-                <div key={ctrl.title} className="p-5">
-                  <h3 className="font-display text-base font-semibold text-text-primary">
-                    {ctrl.title}
+        <div data-reveal-group="" className="mt-10 grid gap-6 md:grid-cols-3">
+          {PILLARS.map((pillar) => {
+            const Icon = pillar.icon;
+            return (
+              <Link
+                key={pillar.title}
+                href={pillar.href}
+                className="glass-panel interactive-lift group flex flex-col justify-between p-7 hover:border-cyan-live"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex size-11 items-center justify-center border border-cyan-live/40 bg-accent-soft text-cyan-live">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <span className="tabular-nums-mono border border-border-strong px-3 py-1 text-xs text-text-muted">
+                      {pillar.metric}
+                    </span>
+                  </div>
+                  <h3 className="mt-6 font-display text-2xl font-bold leading-tight tracking-tight text-text-primary group-hover:text-cyan-live">
+                    {pillar.title}
                   </h3>
-                  <p className="mt-2 text-sm/relaxed text-ink-slate">{ctrl.detail}</p>
+                  <p className="mt-3 text-sm/relaxed text-ink-slate">{pillar.summary}</p>
                 </div>
-              ))}
-            </div>
-          </section>
-        </main>
-      </div>
 
-      {/* Institutional Footer */}
-      <footer className="mt-12 border-t border-border-hairline bg-surface-elevated/94 py-8">
+                <div className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-cyan-live">
+                  <span>Enter module</span>
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+
+        <div
+          data-reveal-group=""
+          className="mt-6 grid divide-y divide-border-hairline border border-border-hairline bg-panel/90 md:grid-cols-3 md:divide-x md:divide-y-0"
+        >
+          {MORE_MODULES.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.title}
+                href={item.href}
+                className="interactive-lift group flex items-start gap-3 p-5 hover:bg-surface"
+              >
+                <Icon className="mt-0.5 size-4 shrink-0 text-cyan-live" aria-hidden="true" />
+                <div>
+                  <div className="font-display text-base font-semibold text-text-primary group-hover:text-cyan-live">
+                    {item.title}
+                  </div>
+                  <p className="mt-1 text-sm/relaxed text-ink-slate">{item.summary}</p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Partner cooperative baseline */}
+      <section id="ec-portfolio" className="border-y border-border-hairline bg-surface/90 py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div data-reveal="" className="flex flex-col items-center gap-4 text-center">
+            <div>
+              <span className={SECTION_EYEBROW}>24-month synthetic cooperative benchmarks</span>
+              <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-text-primary">
+                Target Turnaround Portfolio ({PORTFOLIO_FEEDERS_45.length} Feeders)
+              </h2>
+            </div>
+            <p className="tabular-nums-mono text-xs text-text-muted">
+              ERC caps · Cluster 1: {ERC_CAP_CLUSTER_1_PCT}% · Cluster 2: {ERC_CAP_CLUSTER_2_PCT}% ·
+              Cluster 3: {ERC_CAP_CLUSTER_3_PCT}%
+            </p>
+          </div>
+
+          <div data-reveal-group="" className="mt-10 grid gap-6 md:grid-cols-3">
+            {PARTNER_ECS.map((ec) => (
+              <div key={ec.ecCode} className="glass-card p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-base font-bold text-text-primary">{ec.ecCode}</span>
+                  <span
+                    className={`tabular-nums-mono px-3 py-1 text-xs font-semibold ${
+                      ec.dataConfidenceScore < 95
+                        ? "bg-red-soft text-red-bleed"
+                        : "bg-accent-soft text-emerald-stable"
+                    }`}
+                  >
+                    Confidence {ec.dataConfidenceScore.toFixed(1)}%
+                  </span>
+                </div>
+                <div className="mt-1.5 text-sm text-text-muted">
+                  {ec.ecName} · {ec.province}
+                </div>
+
+                <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-border-hairline pt-5 text-xs">
+                  <div>
+                    <dt className="text-text-muted">Baseline system loss</dt>
+                    <dd className="tabular-nums-mono mt-1 text-lg font-bold text-red-bleed">
+                      {ec.baselineDslPct.toFixed(2)}%
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-text-muted">ERC {ec.ercCluster} cap</dt>
+                    <dd className="tabular-nums-mono mt-1 text-lg font-bold text-cyan-live">
+                      {ec.ercCapPct.toFixed(2)}%
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Security and compliance posture */}
+      <section id="security" className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8">
+        <div data-reveal="" className="mx-auto max-w-2xl text-center">
+          <span className="font-mono text-xs font-semibold tracking-wide text-emerald-stable">
+            Defense in depth
+          </span>
+          <h2 className="mt-3 font-display text-4xl font-bold tracking-tight text-text-primary">
+            Fortified for Philippine Energy &amp; Privacy Regulation
+          </h2>
+        </div>
+
+        <div data-reveal-group="" className="mt-10 grid gap-6 md:grid-cols-3">
+          {SECURITY_CONTROLS.map((ctrl) => {
+            const Icon = ctrl.icon;
+            return (
+              <div key={ctrl.title} className="glass-card p-6">
+                <Icon className="size-5 text-emerald-stable" aria-hidden="true" />
+                <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-text-primary">
+                  {ctrl.title}
+                </h3>
+                <p className="mt-2 text-sm/relaxed text-ink-slate">{ctrl.detail}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <footer className="border-t border-border-hairline bg-surface-elevated/94 py-8">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-5 text-xs text-text-muted sm:flex-row sm:items-center sm:px-8">
           <div className="flex flex-wrap items-center gap-4">
             <BlackstartLogo size="sm" showSubtitle={false} />
-            <span className="font-mono">RA 10173 compliant · Asia/Manila</span>
+            <span className="font-mono">Read-only toward the grid · RA 10173 compliant · Asia/Manila</span>
           </div>
           <div className="flex items-center gap-5">
             <Link href="/login" className="text-cyan-live hover:underline">
