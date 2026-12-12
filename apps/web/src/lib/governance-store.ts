@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { PoolClient, QueryResultRow } from "pg";
 import { z } from "zod";
-import { isDatabaseConfigured, withDbClient } from "@/lib/db";
+import { beginTransaction, isDatabaseConfigured, withDbClient } from "@/lib/db";
 import {
   MacroStressRequestSchema,
   type MacroStressRequest,
@@ -221,7 +221,7 @@ async function withTenantTransaction<T>(
   const validOrgId = OrgIdSchema.parse(organizationId);
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
         JSON.stringify({ organization_id: validOrgId }),
       ]);

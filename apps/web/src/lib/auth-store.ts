@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { QueryResultRow } from "pg";
 import { z } from "zod";
 import { hashPassword, verifyPassword } from "@/lib/auth";
-import { isDatabaseConfigured, withDbClient } from "@/lib/db";
+import { beginTransaction, isDatabaseConfigured, withDbClient } from "@/lib/db";
 import { DEFAULT_ORGANIZATION_ID } from "@/lib/ph-format";
 import { AuthRoleSchema, type AuthRole } from "@/lib/session-token";
 
@@ -201,7 +201,7 @@ export async function createUserAccount(input: {
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('blackstart.auth_lookup', 'on', true)");
 
       const existing = await client.query<QueryResultRow>(
@@ -288,7 +288,7 @@ export async function authenticateUser(
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('blackstart.auth_lookup', 'on', true)");
 
       const userResult = await client.query<QueryResultRow>(
@@ -374,7 +374,7 @@ export async function recordSecurityAuditEvent(input: {
     const validOrgId = OrgIdSchema.parse(input.organizationId);
     await withDbClient(async (client) => {
       try {
-        await client.query("BEGIN");
+        await beginTransaction(client);
         await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
           JSON.stringify({ organization_id: validOrgId }),
         ]);

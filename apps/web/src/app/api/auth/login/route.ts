@@ -6,7 +6,7 @@ import {
   authenticateUser,
   recordSecurityAuditEvent,
 } from "@/lib/auth-store";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { signSessionToken } from "@/lib/session-token";
 
 const LoginPayloadSchema = z.object({
@@ -21,7 +21,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const clientIp = getClientIp(request);
-  const rate = checkRateLimit(`login:${clientIp}`, 15, 60_000);
+  const rate = await consumeRateLimit(`login:${clientIp}`, 15, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many login attempts. Please wait before retrying." },

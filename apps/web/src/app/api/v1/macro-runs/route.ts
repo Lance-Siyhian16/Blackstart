@@ -5,7 +5,7 @@ import { recordSecurityAuditEvent } from "@/lib/auth-store";
 import { isDatabaseConfigured } from "@/lib/db";
 import { createMacroRun, listMacroRuns } from "@/lib/governance-store";
 import { runMacroStressServer } from "@/lib/macro-stress-server";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { MacroStressRequestSchema } from "@/lib/schemas";
 
 const CreateMacroRunSchema = z.object({
@@ -61,7 +61,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const clientIp = getClientIp(request);
-  const rate = checkRateLimit(`macro-runs:${session.sub}:${clientIp}`, 30, 60_000);
+  const rate = await consumeRateLimit(`macro-runs:${session.sub}:${clientIp}`, 30, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Scenario save rate limit exceeded." },

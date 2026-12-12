@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { QueryResultRow } from "pg";
 import { z } from "zod";
-import { isDatabaseConfigured, withDbClient } from "@/lib/db";
+import { beginTransaction, isDatabaseConfigured, withDbClient } from "@/lib/db";
 import type { SignatorySlot } from "@/lib/erc-report";
 
 /**
@@ -85,7 +85,7 @@ export async function listErcSignoffs(
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
         JSON.stringify({ organization_id: validOrgId }),
       ]);
@@ -171,7 +171,7 @@ export async function createErcSignoff(input: {
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
         JSON.stringify({ organization_id: validOrgId }),
       ]);

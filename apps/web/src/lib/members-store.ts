@@ -11,7 +11,7 @@ import {
   type PublicUserRecord,
   type StoredUserRecord,
 } from "@/lib/auth-store";
-import { isDatabaseConfigured, withDbClient } from "@/lib/db";
+import { beginTransaction, isDatabaseConfigured, withDbClient } from "@/lib/db";
 import { DEFAULT_ORGANIZATION_ID } from "@/lib/ph-format";
 import { AuthRoleSchema, type AuthRole } from "@/lib/session-token";
 
@@ -301,7 +301,7 @@ export async function isCurrentUserOrgAdmin(
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
         JSON.stringify({ organization_id: validOrgId }),
       ]);
@@ -363,7 +363,7 @@ export async function listOrganizationMembersAndInvitations(organizationId: stri
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
         JSON.stringify({ organization_id: validOrgId }),
       ]);
@@ -457,7 +457,7 @@ export async function createOrganizationInvitation(input: {
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('blackstart.auth_lookup', 'on', true)");
       await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
         JSON.stringify({ organization_id: validOrgId }),
@@ -536,7 +536,7 @@ export async function revokeOrganizationInvitation(input: {
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
         JSON.stringify({ organization_id: validOrgId }),
       ]);
@@ -613,7 +613,7 @@ export async function updateOrganizationMember(input: {
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
         JSON.stringify({ organization_id: validOrgId }),
       ]);
@@ -712,7 +712,7 @@ export async function createPasswordResetToken(input: {
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('request.jwt.claims', $1, true)", [
         JSON.stringify({ organization_id: validOrgId }),
       ]);
@@ -798,7 +798,7 @@ export async function lookupInvitationByToken(rawToken: string): Promise<{
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('blackstart.auth_lookup', 'on', true)");
 
       const invResult = await client.query<QueryResultRow>(
@@ -909,7 +909,7 @@ export async function acceptInvitationByToken(input: {
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('blackstart.auth_lookup', 'on', true)");
 
       const lookupResult = await client.query<QueryResultRow>(
@@ -1075,7 +1075,7 @@ export async function lookupPasswordResetToken(rawToken: string): Promise<{
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('blackstart.auth_lookup', 'on', true)");
 
       const tokenResult = await client.query<QueryResultRow>(
@@ -1187,7 +1187,7 @@ export async function consumePasswordResetToken(input: {
 
   return withDbClient(async (client) => {
     try {
-      await client.query("BEGIN");
+      await beginTransaction(client);
       await client.query("SELECT set_config('blackstart.auth_lookup', 'on', true)");
 
       const lookupResult = await client.query<QueryResultRow>(

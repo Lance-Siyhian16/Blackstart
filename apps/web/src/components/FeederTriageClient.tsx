@@ -266,6 +266,17 @@ export function FeederTriageClient() {
               <div className="tabular-nums-mono mt-1 text-xl font-bold text-cyan-live">
                 {analysis.sanitized_cell_count ?? 0} cells · {analysis.hashed_account_count} accts
               </div>
+              {analysis.persistence !== undefined && (
+                <div className="mt-1 font-mono text-[11px] text-text-muted">
+                  {analysis.persistence.stored
+                    ? `Saved · batch ${(analysis.persistence.batch_id ?? "").slice(0, 8)} · ${analysis.persistence.record_count} hashed rows${
+                        analysis.persistence.skipped_count > 0
+                          ? ` · ${analysis.persistence.skipped_count} skipped`
+                          : ""
+                      }`
+                    : "Demo mode · not saved (no database configured)"}
+                </div>
+              )}
             </div>
           </div>
 

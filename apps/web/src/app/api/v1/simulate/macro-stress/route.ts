@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession, verifyCsrfAndOrigin } from "@/lib/auth";
 import { runMacroStressServer } from "@/lib/macro-stress-server";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { MacroStressRequestSchema } from "@/lib/schemas";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -15,7 +15,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: csrf.reason }, { status: 403 });
   }
 
-  const rate = checkRateLimit(`macro:${session.sub}:${getClientIp(request)}`, 90, 60_000);
+  const rate = await consumeRateLimit(`macro:${session.sub}:${getClientIp(request)}`, 90, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Simulation rate limit exceeded." },

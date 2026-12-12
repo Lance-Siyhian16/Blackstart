@@ -21,3 +21,13 @@ services/analytics/.venv/
 # OS / editor artifacts
 .DS_Store
 Thumbs.db
+
+# Local secrets and Vercel link
+.env.database
+.vercel/
+
+# Team memos and source documents (contain personal names; never commit)
+/*.pdf
+/*.docx
+/*.doc
+/*.pptx

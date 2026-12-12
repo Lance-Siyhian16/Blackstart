@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { isDatabaseConfigured, withServiceTransaction } from "@/lib/db";
+
 interface RateLimitBucket {
   timestamps: number[];
 }
@@ -69,4 +73,44 @@ export function checkRateLimit(
     remaining: Math.max(0, maxRequests - active.length),
     retryAfterSeconds: 0,
   };
+}
+
+const SharedLimitRowSchema = z.object({
+  allowed: z.boolean(),
+  remaining: z.coerce.number().int(),
+  retry_after_seconds: z.coerce.number().int(),
+});
+
+/**
+ * Rate limit shared by every server instance. With a database configured, each hit is one atomic
+ * upsert in Postgres (blackstart_rate_limit_hit), keyed by a SHA-256 of the limiter key so no email
+ * address or IP is stored in clear text. Without a database, or if the database call fails, it
+ * falls back to the per-instance in-memory limiter so a database hiccup never locks users out.
+ */
+export async function consumeRateLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+): Promise<RateLimitResult> {
+  if (!isDatabaseConfigured()) {
+    return checkRateLimit(key, maxRequests, windowMs);
+  }
+  const bucketKey = createHash("sha256").update(`blackstart-rate:${key}`).digest("hex");
+  const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
+  try {
+    const row = await withServiceTransaction(async (client) => {
+      const result = await client.query(
+        "SELECT allowed, remaining, retry_after_seconds FROM public.blackstart_rate_limit_hit($1, $2, $3)",
+        [bucketKey, maxRequests, windowSeconds],
+      );
+      return SharedLimitRowSchema.parse(result.rows[0]);
+    });
+    return {
+      allowed: row.allowed,
+      remaining: row.remaining,
+      retryAfterSeconds: row.retry_after_seconds,
+    };
+  } catch {
+    return checkRateLimit(key, maxRequests, windowMs);
+  }
 }

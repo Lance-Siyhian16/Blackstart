@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { attachSessionCookies, verifyCsrfAndOrigin } from "@/lib/auth";
 import { createUserAccount, recordSecurityAuditEvent } from "@/lib/auth-store";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { AuthRoleSchema, signSessionToken } from "@/lib/session-token";
 import { HardenedPasswordSchema } from "@/lib/schemas";
 
@@ -21,7 +21,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const clientIp = getClientIp(request);
-  const rate = checkRateLimit(`signup:${clientIp}`, 10, 60_000);
+  const rate = await consumeRateLimit(`signup:${clientIp}`, 10, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many sign-up attempts. Please retry shortly." },

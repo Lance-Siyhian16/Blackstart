@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { AntigravityGridCanvas } from "@/components/AntigravityGridCanvas";
+import { canOpenScreen, screenForPath } from "@/lib/access";
 import { BlackstartLogo } from "@/components/BlackstartLogo";
 import { formatManilaTimestamp } from "@/lib/ph-format";
 import { BLACKSTART_ROLES, useBlackstartRbac, type BlackstartRole } from "@/lib/rbac";
@@ -196,6 +197,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  // Show only the modules the signed-in role can open (the server enforces the same rule).
+  const visibleWorkspaceLinks =
+    user === null
+      ? WORKSPACE_LINKS
+      : WORKSPACE_LINKS.filter((item) => {
+          const screen = screenForPath(item.href);
+          return screen === null || canOpenScreen(user.role, user.isOrgAdmin, screen);
+        });
   const currentRoleMeta = BLACKSTART_ROLES.find((item) => item.role === activeRole);
   const activeWorkspaceItem = WORKSPACE_LINKS.find((item) => pathname.startsWith(item.href));
 
@@ -215,7 +224,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               MODULES
             </div>
             <div className="divide-y divide-border-subtle border-y border-border-subtle">
-              {WORKSPACE_LINKS.map((item) => {
+              {visibleWorkspaceLinks.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname.startsWith(item.href);
                 return (
@@ -365,7 +374,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="border-t border-border-hairline bg-panel p-4 lg:hidden"
             >
               <div className="grid gap-2 sm:grid-cols-2">
-                {WORKSPACE_LINKS.map((item) => {
+                {visibleWorkspaceLinks.map((item) => {
                   const Icon = item.icon;
                   const isActive = pathname.startsWith(item.href);
                   return (
