@@ -50,6 +50,14 @@ export const FeederAnalysisResponseSchema = z.object({
   sanitized_cell_count: z.number().int().nonnegative().optional(),
   hashed_account_previews: z.array(z.string()).optional(),
   mapped_columns: z.record(z.string(), z.string()).optional(),
+  persistence: z
+    .object({
+      stored: z.boolean(),
+      batch_id: z.string().nullable(),
+      record_count: z.number().int().nonnegative(),
+      skipped_count: z.number().int().nonnegative(),
+    })
+    .optional(),
   engine_source: z.enum(["fastapi-ml", "ts-fallback"]).optional(),
 });
 
@@ -102,7 +110,8 @@ export const FieldInspectionPayloadSchema = z.object({
   latitude: z.number().min(4).max(22),
   longitude: z.number().min(116).max(128),
   notes: z.string().max(400),
-  captured_at: z.string(),
+  // ISO 8601 with Z or an offset, so it always fits the timestamptz column it is saved to.
+  captured_at: z.iso.datetime({ offset: true }),
 });
 
 export const HardenedPasswordSchema = z

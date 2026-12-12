@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession, verifyCsrfAndOrigin } from "@/lib/auth";
@@ -5,9 +6,11 @@ import { disaggregateFeedersFallback, parseHardenedEcCsv } from "@/lib/domain-en
 import { getServerEnv } from "@/lib/env";
 import { MAX_CSV_UPLOAD_BYTES } from "@/lib/ph-format";
 import { hashConsumerAccount } from "@/lib/privacy";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { saveIngestBatch } from "@/lib/persistence";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   FeederAnalysisResponseSchema,
+  HashedMeteringRecordSchema,
   FeederTelemetryInputSchema,
   type FeederTelemetryInput,
   type HashedMeteringRecord,
@@ -75,7 +78,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: csrf.reason }, { status: 403 });
   }
 
-  const rate = checkRateLimit(`feeders:${session.sub}:${getClientIp(request)}`, 40, 60_000);
+  const rate = await consumeRateLimit(`feeders:${session.sub}:${getClientIp(request)}`, 40, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Feeder analysis rate limit exceeded." },
@@ -111,7 +114,9 @@ export async function POST(request: Request): Promise<NextResponse> {
         );
       }
 
-      const csvText = new TextDecoder("utf-8").decode(await file.arrayBuffer());
+      const fileBytes = await file.arrayBuffer();
+      const fileDigest = createHash("sha256").update(Buffer.from(fileBytes)).digest("hex");
+      const csvText = new TextDecoder("utf-8").decode(fileBytes);
       const parsedCsv = parseHardenedEcCsv(csvText);
 
       const hashedAccounts: HashedMeteringRecord[] = [];
@@ -157,7 +162,37 @@ export async function POST(request: Request): Promise<NextResponse> {
         hashed_accounts: hashedAccounts,
       });
 
+      // Store the batch and its hashed metering rows (RA 10173: hashes only, never raw account numbers).
+      // Rows that would break a column constraint (for example a voltage of 0) are analysed but
+      // not stored; the response reports how many were skipped.
+      const storableRecords = hashedAccounts.filter(
+        (record) => HashedMeteringRecordSchema.safeParse(record).success,
+      );
+      let persisted: Awaited<ReturnType<typeof saveIngestBatch>>;
+      try {
+        persisted = await saveIngestBatch({
+          organizationId,
+          filename: file.name,
+          byteSize: file.size,
+          sanitizedCellCount: parsedCsv.sanitizedCellCount,
+          dataConfidenceScore: parsedCsv.dataConfidenceScore,
+          sha256Digest: fileDigest,
+          records: storableRecords,
+        });
+      } catch {
+        return NextResponse.json(
+          { error: "The CSV was analysed but could not be saved. Nothing was stored; please upload it again." },
+          { status: 503 },
+        );
+      }
+
       const responsePayload = FeederAnalysisResponseSchema.parse({
+        persistence: {
+          stored: persisted.stored,
+          batch_id: persisted.batchId,
+          record_count: persisted.recordCount,
+          skipped_count: persisted.stored ? hashedAccounts.length - storableRecords.length : 0,
+        },
         ...analysis,
         sanitized_cell_count: parsedCsv.sanitizedCellCount,
         hashed_account_previews: hashedAccounts.slice(0, 12).map((h) => h.account_hash.slice(0, 16)),

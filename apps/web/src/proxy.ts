@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { canOpenScreen, homePathForRole, screenForPath } from "@/lib/access";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session-token";
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
@@ -22,16 +23,39 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }
+
+    const home = homePathForRole(claims.role);
+
+    // /dashboard itself has no page: send each role to its own home screen.
+    if (pathname === "/dashboard" || pathname === "/dashboard/") {
+      return NextResponse.redirect(new URL(home, request.url));
+    }
+
+    // Server-side page access by the signed-in role (and the org-admin flag for Members).
+    const screen = screenForPath(pathname);
+    if (screen !== null && !canOpenScreen(claims.role, claims.isOrgAdmin, screen)) {
+      const homeUrl = new URL(home, request.url);
+      homeUrl.searchParams.set("denied", screen);
+      return NextResponse.redirect(homeUrl);
+    }
     return NextResponse.next();
   }
 
   if ((pathname === "/login" || pathname === "/signup") && claims !== null) {
-    return NextResponse.redirect(new URL("/dashboard/macro-shield", request.url));
+    return NextResponse.redirect(new URL(homePathForRole(claims.role), request.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/field/:path*", "/api/v1/:path*", "/login", "/signup"],
+  matcher: [
+    "/dashboard",
+    "/dashboard/:path*",
+    "/field",
+    "/field/:path*",
+    "/api/v1/:path*",
+    "/login",
+    "/signup",
+  ],
 };

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { attachSessionCookies, verifyCsrfAndOrigin } from "@/lib/auth";
 import { recordSecurityAuditEvent } from "@/lib/auth-store";
 import { acceptInvitationByToken, lookupInvitationByToken } from "@/lib/members-store";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { HardenedPasswordSchema } from "@/lib/schemas";
 import { signSessionToken } from "@/lib/session-token";
 
@@ -49,7 +49,7 @@ export async function POST(
   }
 
   const clientIp = getClientIp(request);
-  const rate = checkRateLimit(`invite-accept:${clientIp}`, 15, 60_000);
+  const rate = await consumeRateLimit(`invite-accept:${clientIp}`, 15, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many invitation acceptance attempts. Please retry shortly." },

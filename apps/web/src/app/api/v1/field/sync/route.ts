@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession, verifyCsrfAndOrigin } from "@/lib/auth";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { saveFieldInspections } from "@/lib/persistence";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { FieldInspectionPayloadSchema } from "@/lib/schemas";
 
 const SyncRequestSchema = z.object({
@@ -26,7 +27,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: csrf.reason }, { status: 403 });
   }
 
-  const rate = checkRateLimit(`field-sync:${session.sub}:${getClientIp(request)}`, 40, 60_000);
+  const rate = await consumeRateLimit(`field-sync:${session.sub}:${getClientIp(request)}`, 40, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Field sync rate limit exceeded." },
@@ -44,7 +45,20 @@ export async function POST(request: Request): Promise<NextResponse> {
       );
     }
 
-    const uniqueIds = Array.from(new Set(parsed.data.inspections.map((item) => item.id)));
+    // De-duplicate by id within the batch; the database ignores ids it already holds.
+    const byId = new Map(parsed.data.inspections.map((item) => [item.id, item]));
+    const uniqueIds = Array.from(byId.keys());
+
+    let persisted: Awaited<ReturnType<typeof saveFieldInspections>>;
+    try {
+      persisted = await saveFieldInspections(session.organizationId, Array.from(byId.values()));
+    } catch {
+      // Not saved: answer with an error so the offline queue keeps these records pending and retries.
+      return NextResponse.json(
+        { error: "Field inspections could not be saved. They remain queued on this device; retry sync." },
+        { status: 503 },
+      );
+    }
 
     return NextResponse.json(
       {
@@ -53,6 +67,8 @@ export async function POST(request: Request): Promise<NextResponse> {
         posture: "read-only-air-gapped",
         synced_ids: uniqueIds,
         synced_count: uniqueIds.length,
+        stored: persisted.stored,
+        newly_stored_count: persisted.insertedCount,
         reconciled_at: new Date().toISOString(),
       },
       { status: 200 },

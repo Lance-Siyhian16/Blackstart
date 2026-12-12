@@ -4,7 +4,7 @@ import { getServerSession, verifyCsrfAndOrigin } from "@/lib/auth";
 import { recordSecurityAuditEvent } from "@/lib/auth-store";
 import { isDatabaseConfigured } from "@/lib/db";
 import { listGateEvaluations, recordGateEvaluation } from "@/lib/governance-store";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { evaluateTranches } from "@/lib/tranche-evaluation";
 
 const RecordGateRequestSchema = z.object({
@@ -58,7 +58,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const clientIp = getClientIp(request);
-  const rate = checkRateLimit(`tranche-decisions:${session.sub}:${clientIp}`, 30, 60_000);
+  const rate = await consumeRateLimit(`tranche-decisions:${session.sub}:${clientIp}`, 30, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Tranche evaluation logging rate limit exceeded." },

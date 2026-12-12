@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession, verifyCsrfAndOrigin } from "@/lib/auth";
 import { isCurrentUserOrgAdmin } from "@/lib/members-store";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import type { SessionClaims } from "@/lib/session-token";
 
 export const UuidParamSchema = z.uuid();
@@ -51,7 +51,7 @@ export async function authorizeOrgAdminMutation(
   }
 
   const clientIp = getClientIp(request);
-  const rate = checkRateLimit(`${rateKeyPrefix}:${session.sub}:${clientIp}`, 40, 60_000);
+  const rate = await consumeRateLimit(`${rateKeyPrefix}:${session.sub}:${clientIp}`, 40, 60_000);
   if (!rate.allowed) {
     return {
       ok: false,

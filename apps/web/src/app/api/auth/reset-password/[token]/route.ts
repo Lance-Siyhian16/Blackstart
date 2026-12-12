@@ -3,7 +3,7 @@ import { z } from "zod";
 import { verifyCsrfAndOrigin } from "@/lib/auth";
 import { recordSecurityAuditEvent } from "@/lib/auth-store";
 import { consumePasswordResetToken, lookupPasswordResetToken } from "@/lib/members-store";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { HardenedPasswordSchema } from "@/lib/schemas";
 
 const ResetPasswordSchema = z.object({
@@ -34,7 +34,7 @@ export async function POST(
   }
 
   const clientIp = getClientIp(request);
-  const rate = checkRateLimit(`reset-password:${clientIp}`, 15, 60_000);
+  const rate = await consumeRateLimit(`reset-password:${clientIp}`, 15, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many password reset attempts. Please retry shortly." },

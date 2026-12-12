@@ -14,7 +14,7 @@ import {
   DuplicateSignoffError,
   listErcSignoffs,
 } from "@/lib/erc-signoffs-store";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +69,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const clientIp = getClientIp(request);
-  const rate = checkRateLimit(`erc-signoff:${session.sub}:${clientIp}`, 20, 60_000);
+  const rate = await consumeRateLimit(`erc-signoff:${session.sub}:${clientIp}`, 20, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many sign-off attempts. Please retry shortly." },

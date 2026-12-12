@@ -95,6 +95,16 @@ docker compose up --build
 
 Starts PostgreSQL 18 (auto-applies `db/migrations/`), the FastAPI analytics engine on port `8000`, and the Next.js web console on port `3000`.
 
+### 3. Hosted Database (Supabase)
+
+`npm run build` runs `npm run db:migrate` first, which applies any new file in `db/migrations/` once and records it in `public.schema_migrations`. It skips itself when `DATABASE_URL` is not set. You can also run it by hand:
+
+```bash
+DATABASE_URL="postgresql://..." npm run db:migrate
+```
+
+Use a session-mode connection (Supabase's session pooler or a direct connection). Migrations from `005` on must stay idempotent.
+
 ---
 
 ## Security & Compliance
@@ -103,6 +113,10 @@ Starts PostgreSQL 18 (auto-applies `db/migrations/`), the FastAPI analytics engi
 - **RA 10173 Pseudonymization:** Consumer account numbers are hashed server-side with salted SHA-256 before persistence or ML processing; raw PII is never exposed in client bundles.
 - **Hardened CSV Ingestion:** Strips spreadsheet formula-injection prefixes (`=`, `+`, `-`, `@`) and enforces a `10 MB` upload cap.
 - **PostgreSQL Row-Level Security (RLS):** Every business table enforces `FORCE ROW LEVEL SECURITY` scoped to the session's `organization_id` claim, paired with `scrypt` password hashing, signed `HttpOnly` session cookies, and double-submit CSRF tokens.
+- **Restricted Database Role:** The app logs in with the database owner's credentials but runs every statement as `blackstart_app`, a role that cannot bypass RLS (migration `007`). If that role is missing, requests fail instead of running with owner rights.
+- **Server-Side Page Access:** `src/proxy.ts` checks the signed-in role on every page request (`src/lib/access.ts`); Members is limited to organization admins. API routes keep their own write checks.
+- **Shared Rate Limits:** Sign-in, sign-up, uploads and other sensitive routes are limited through Postgres (`blackstart_rate_limit_hit`), so limits hold across every server instance and survive restarts.
+- **Stored Evidence:** Uploaded EC CSV batches (hashed account rows only) and synced field inspections are saved to Postgres; re-sent inspections are ignored, not duplicated.
 
 ---
 
